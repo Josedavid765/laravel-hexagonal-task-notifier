@@ -1,0 +1,47 @@
+services:
+  # Servidor de PHP (Laravel)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: laravel-hexagonal-app
+    container_name: task-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - .:/var/www
+    networks:
+      - task-network
+
+  # Base de Datos (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: task-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    networks:
+      - task-network
+
+  # Servidor Web (Nginx) para poder ver la API
+  nginx:
+    image: nginx:alpine
+    container_name: task-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www
+      - ./.docker/nginx:/etc/nginx/conf.d
+    networks:
+      - task-network
+    depends_on:
+      - app
+
+networks:
+  task-network:
+    driver: bridge
